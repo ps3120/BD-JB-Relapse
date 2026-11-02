@@ -11,6 +11,7 @@
 
 package org.bdj.external;
 
+import java.io.InputStream;
 import org.bdj.Status;
 import org.bdj.api.API;
 import org.bdj.api.Buffer;
