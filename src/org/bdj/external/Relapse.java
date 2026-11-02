@@ -25,6 +25,7 @@ public class Relapse {
 
 private static final String VERSION_STRING = "BD-J Relapse 1.0 by EchoStretch, zecoxao, Claude";
 
+private static final int ELFLDR_PORT = 9021;
 private static final int AF_UNIX = 1;
 private static final int AF_INET = 2;
 private static final int AF_ROUTE = 17;
@@ -2050,6 +2051,15 @@ public static void main(String[] args) {
         Status.println("privileges ready (uid=" + getuid() + " sandbox=" + isInSandbox() + ")");
 
         launched = launchShellcode();
+		if (launched) {
+			try {
+				Status.println("Autoloader starting...");
+				Thread.sleep(2000);
+				sendElf("/org/bdj/external/ps5-unified-autoloader.elf");
+			} catch (InterruptedException e) {
+				Thread.currentThread().interrupt();
+			}
+	    }
         Status.println(launched ? "payloads loaded" : "finished");
     } catch (Throwable t) {
         Status.printStackTrace("Relapse fatal: ", t);
@@ -2132,6 +2142,70 @@ static class ReclaimResult {
 /* ===================================================================== */
 /* cleanup helpers                                                       */
 /* ===================================================================== */
+
+public static boolean sendElf(String elfPath) {
+    InputStream in = null;
+    int sock = -1;
+    long addrBuf = 0;
+    long tmpBuf  = 0;
+    try {
+        in = Relapse.class.getResourceAsStream(elfPath);
+        if (in == null) {
+            Status.println("sendElf: resource not found: " + elfPath);
+            return false;
+        }
+
+        sock = socket(AF_INET, SOCK_STREAM, 0);
+        if (sock < 0) {
+            Status.println("sendElf: socket() failed");
+            return false;
+        }
+
+        /* struct sockaddr_in per 127.0.0.1:ELFLDR_PORT */
+        addrBuf = alloc(16);
+        writeU8(addrBuf, 0, 16);
+        writeU8(addrBuf, 1, AF_INET);
+        writeU8(addrBuf, 2, (ELFLDR_PORT >>> 8) & 0xFF);
+        writeU8(addrBuf, 3,  ELFLDR_PORT        & 0xFF);
+        writeU8(addrBuf, 4, 127);
+        writeU8(addrBuf, 5,   0);
+        writeU8(addrBuf, 6,   0);
+        writeU8(addrBuf, 7,   1);
+
+        if ((int) api.call(fn_connect, sock, addrBuf, 16L) < 0) {
+            Status.println("sendElf: connect() failed");
+            return false;
+        }
+
+        byte[] chunk = new byte[4096];
+        tmpBuf = alloc(4096);
+        int r, total = 0;
+
+        while ((r = in.read(chunk)) != -1) {
+            for (int i = 0; i < r; i++) {
+                api.write8(tmpBuf + i, chunk[i]);
+            }
+            int w = write(sock, tmpBuf, r);
+            if (w <= 0) {
+                Status.println("sendElf: write() failed after " + total + " bytes");
+                return false;
+            }
+            total += w;
+        }
+
+        Status.println("sendElf: sent " + total + " bytes (" + elfPath + ")");
+        return true;
+
+    } catch (Exception e) {
+        Status.printStackTrace("sendElf failed: ", e);
+        return false;
+    } finally {
+        if (in != null) { try { in.close(); } catch (Exception e) { } }
+        if (sock >= 0)  close(sock);
+        if (addrBuf != 0) api.free(addrBuf);
+        if (tmpBuf  != 0) api.free(tmpBuf);
+    }
+}
 
 private static void rememberArmedGroup(AioGroup group) {
     if (armedGroupsLen >= armedGroupCounts.length) return;
