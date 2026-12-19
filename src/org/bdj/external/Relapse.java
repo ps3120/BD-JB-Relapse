@@ -23,7 +23,7 @@ public class Relapse {
 /* constants                                                             */
 /* ===================================================================== */
 
-private static final String VERSION_STRING = "BD-J Relapse 2.1.0 by EchoStretch, zecoxao, Claude";
+//private static final String VERSION_STRING = "BD-J Relapse 2.1.0 by EchoStretch, zecoxao, Claude";
 
 private static final int AF_UNIX = 1;
 private static final int AF_INET = 2;
@@ -1997,9 +1997,9 @@ public static void main(String[] args) {
      * registers, so the trace survives an app crash. */
     Status.setScreenOutputEnabled(true);
     Status.setNetworkLoggerEnabled(true);
-    Status.println(VERSION_STRING + " starting (logger ready)");
+    //Status.println(VERSION_STRING + " starting (logger ready)");
 
-    NativeInvoke.sendNotificationRequest(VERSION_STRING);
+    //NativeInvoke.sendNotificationRequest(VERSION_STRING);
 
     if (PLATFORM == null || !PLATFORM.equals("PS5")) {
         Status.println("not a PS5 BD-J context");
